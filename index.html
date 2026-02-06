@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tetris Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            gap: 40px;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+        }
+
+        .game-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .canvas-wrapper {
+            border: 3px solid #333;
+            background: #1a1a1a;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .info-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 180px;
+        }
+
+        .info-box {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .next-preview {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .next-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .next-canvas {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            display: block;
+        }
+
+        .controls {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .controls-title {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .controls-list {
+            font-size: 13px;
+            line-height: 1.8;
+            color: #555;
+        }
+
+        .controls-list div {
+            margin-bottom: 5px;
+        }
+
+        .key {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-weight: 600;
+            font-family: monospace;
+            display: inline-block;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-start {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-start:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-restart {
+            background: #764ba2;
+            color: white;
+        }
+
+        .btn-restart:hover {
+            background: #653a8a;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(118, 75, 162, 0.4);
+        }
+
+        .game-over-message {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            z-index: 1000;
+        }
+
+        .game-over-message.show {
+            display: block;
+            animation: popIn 0.3s ease;
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: translate(-50%, -50%) scale(0.8);
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .game-over-message h2 {
+            font-size: 32px;
+            color: #764ba2;
+            margin-bottom: 15px;
+        }
+
+        .game-over-message p {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                gap: 20px;
+                padding: 20px;
+            }
+
+            .info-panel {
+                min-width: auto;
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .info-box, .next-preview, .controls {
+                flex: 1;
+                min-width: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-section">
+            <div class="canvas-wrapper">
+                <canvas id="gameCanvas" width="200" height="400"></canvas>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div class="info-box">
+                <div class="info-label">スコア</div>
+                <div class="info-value" id="score">0</div>
+            </div>
+
+            <div class="info-box">
+                <div class="info-label">レベル</div>
+                <div class="info-value" id="level">1</div>
+            </div>
+
+            <div class="info-box">
+                <div class="info-label">消去ライン</div>
+                <div class="info-value" id="lines">0</div>
+            </div>
+
+            <div class="next-preview">
+                <div class="next-label">Next</div>
+                <canvas id="nextCanvas" width="80" height="80" class="next-canvas"></canvas>
+            </div>
+
+            <div class="controls">
+                <div class="controls-title">操作方法</div>
+                <div class="controls-list">
+                    <div><span class="key">←</span> <span class="key">→</span> 移動</div>
+                    <div><span class="key">↓</span> ソフト</div>
+                    <div><span class="key">↑</span> 回転</div>
+                    <div><span class="key">Space</span> ハード</div>
+                    <div><span class="key">P</span> 一時停止</div>
+                    <div><span class="key">R</span> リスタート</div>
+                </div>
+                <div class="buttons">
+                    <button class="btn-start" id="startBtn">開始</button>
+                    <button class="btn-restart" id="restartBtn">リスタート</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="game-over-message" id="gameOverMessage">
+        <h2>ゲームオーバー</h2>
+        <p id="finalScore">スコア: 0</p>
+        <p id="finalLevel">レベル: 1</p>
+        <button class="btn-restart" style="margin-top: 20px; width: 100%;">リスタート</button>
+    </div>
+
+    <script>
+        // ゲーム定数
+        const COLS = 10;
+        const ROWS = 20;
+        const BLOCK_SIZE = 20;
+        const COLORS = {
+            I: '#00f0f1', // 水色
+            O: '#f0f000', // 黄色
+            T: '#a000f0', // 紫
+            S: '#00f000', // 緑
+            Z: '#f00000', // 赤
+            J: '#0000f0', // 青
+            L: '#f0a000'  // オレンジ
+        };
+
+        // テトリミノ定義
+        const TETRIMINOS = {
+            I: [
+                [1, 1, 1, 1]
+            ],
+            O: [
+                [1, 1],
+                [1, 1]
+            ],
+            T: [
+                [0, 1, 0],
+                [1, 1, 1]
+            ],
+            S: [
+                [0, 1, 1],
+                [1, 1, 0]
+            ],
+            Z: [
+                [1, 1, 0],
+                [0, 1, 1]
+            ],
+            J: [
+                [1, 0, 0],
+                [1, 1, 1]
+            ],
+            L: [
+                [0, 0, 1],
+                [1, 1, 1]
+            ]
+        };
+
+        // ゲーム状態
+        let gameBoard = Array(ROWS).fill(null).map(() => Array(COLS).fill(0));
+        let currentPiece = null;
+        let nextPiece = null;
+        let score = 0;
+        let level = 1;
+        let lines = 0;
+        let gameRunning = false;
+        let gamePaused = false;
+        let dropCounter = 0;
+        let dropInterval = 1000;
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const nextCanvas = document.getElementById('nextCanvas');
+        const nextCtx = nextCanvas.getContext('2d');
+
+        // ゲーム初期化
+        function init() {
+            gameBoard = Array(ROWS).fill(null).map(() => Array(COLS).fill(0));
+            score = 0;
+            level = 1;
+            lines = 0;
+            dropCounter = 0;
+            dropInterval = 1000 - (level - 1) * 50;
+            gameRunning = true;
+            gamePaused = false;
+            currentPiece = spawnPiece();
+            nextPiece = spawnPiece();
+            updateUI();
+            hideGameOverMessage();
+        }
+
+        // ピース生成
+        function spawnPiece() {
+            const types = Object.keys(TETRIMINOS);
+            const type = types[Math.floor(Math.random() * types.length)];
+            const shape = TETRIMINOS[type];
+            return {
+                type,
+                shape,
+                x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2),
+                y: 0
+            };
+        }
+
+        // 衝突判定
+        function collision(piece, offsetX = 0, offsetY = 0) {
+            for (let y = 0; y < piece.shape.length; y++) {
+                for (let x = 0; x < piece.shape[y].length; x++) {
+                    if (piece.shape[y][x]) {
+                        const newX = piece.x + x + offsetX;
+                        const newY = piece.y + y + offsetY;
+
+                        if (newX < 0 || newX >= COLS || newY >= ROWS) {
+                            return true;
+                        }
+
+                        if (newY >= 0 && gameBoard[newY][newX]) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // ピース移動
+        function movePiece(offsetX) {
+            if (!collision(currentPiece, offsetX, 0)) {
+                currentPiece.x += offsetX;
+            }
+        }
+
+        // ピース回転
+        function rotatePiece() {
+            const original = currentPiece.shape;
+            const rotated = original[0].map((_, i) =>
+                original.map(row => row[i]).reverse()
+            );
+            currentPiece.shape = rotated;
+
+            if (collision(currentPiece)) {
+                // 簡易壁蹴り：左右1マス試す
+                if (!collision(currentPiece, -1, 0)) {
+                    currentPiece.x -= 1;
+                } else if (!collision(currentPiece, 1, 0)) {
+                    currentPiece.x += 1;
+                } else {
+                    currentPiece.shape = original;
+                }
+            }
+        }
+
+        // ピース固定
+        function lockPiece() {
+            for (let y = 0; y < currentPiece.shape.length; y++) {
+                for (let x = 0; x < currentPiece.shape[y].length; x++) {
+                    if (currentPiece.shape[y][x]) {
+                        const boardY = currentPiece.y + y;
+                        const boardX = currentPiece.x + x;
+                        if (boardY >= 0) {
+                            gameBoard[boardY][boardX] = currentPiece.type;
+                        }
+                    }
+                }
+            }
+
+            clearLines();
+            currentPiece = nextPiece;
+            nextPiece = spawnPiece();
+
+            if (collision(currentPiece)) {
+                gameRunning = false;
+                showGameOverMessage();
+            }
+        }
+
+        // ライン消去
+        function clearLines() {
+            let clearedLines = 0;
+
+            for (let y = ROWS - 1; y >= 0; y--) {
+                if (gameBoard[y].every(cell => cell !== 0)) {
+                    gameBoard.splice(y, 1);
+                    gameBoard.unshift(Array(COLS).fill(0));
+                    clearedLines++;
+                    y++;
+                }
+            }
+
+            if (clearedLines > 0) {
+                const scoreTable = {
+                    1: 100,
+                    2: 300,
+                    3: 500,
+                    4: 800
+                };
+                const points = (scoreTable[clearedLines] || 0) * (level);
+                score += points;
+                lines += clearedLines;
+
+                // レベルアップ
+                const newLevel = Math.floor(lines / 10) + 1;
+                if (newLevel > level) {
+                    level = newLevel;
+                    dropInterval = Math.max(100, 1000 - (level - 1) * 50);
+                }
+            }
+        }
+
+        // ハードドロップ
+        function hardDrop() {
+            while (!collision(currentPiece, 0, 1)) {
+                currentPiece.y++;
+            }
+            lockPiece();
+        }
+
+        // ゲームループ
+        function gameLoop(deltaTime) {
+            if (!gameRunning || gamePaused) {
+                draw();
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+
+            dropCounter += deltaTime;
+
+            if (dropCounter > dropInterval) {
+                if (!collision(currentPiece, 0, 1)) {
+                    currentPiece.y++;
+                } else {
+                    lockPiece();
+                }
+                dropCounter = 0;
+            }
+
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 描画
+        function draw() {
+            // ゲーム盤面
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // グリッド
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 0.5;
+            for (let x = 0; x <= COLS; x++) {
+                ctx.beginPath();
+                ctx.moveTo(x * BLOCK_SIZE, 0);
+                ctx.lineTo(x * BLOCK_SIZE, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= ROWS; y++) {
+                ctx.beginPath();
+                ctx.moveTo(0, y * BLOCK_SIZE);
+                ctx.lineTo(canvas.width, y * BLOCK_SIZE);
+                ctx.stroke();
+            }
+
+            // 固定されたブロック
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (gameBoard[y][x]) {
+                        const color = COLORS[gameBoard[y][x]];
+                        ctx.fillStyle = color;
+                        ctx.fillRect(x * BLOCK_SIZE + 1, y * BLOCK_SIZE + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
+                        ctx.strokeStyle = '#000';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(x * BLOCK_SIZE + 1, y * BLOCK_SIZE + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
+                    }
+                }
+            }
+
+            // 現在のピース
+            if (currentPiece) {
+                const color = COLORS[currentPiece.type];
+                ctx.fillStyle = color;
+                for (let y = 0; y < currentPiece.shape.length; y++) {
+                    for (let x = 0; x < currentPiece.shape[y].length; x++) {
+                        if (currentPiece.shape[y][x]) {
+                            const px = (currentPiece.x + x) * BLOCK_SIZE + 1;
+                            const py = (currentPiece.y + y) * BLOCK_SIZE + 1;
+                            ctx.fillRect(px, py, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
+                            ctx.strokeStyle = '#000';
+                            ctx.lineWidth = 1;
+                            ctx.strokeRect(px, py, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
+                        }
+                    }
+                }
+            }
+
+            // Next プレビュー
+            drawNextPreview();
+        }
+
+        // Next プレビュー描画
+        function drawNextPreview() {
+            nextCtx.fillStyle = '#f5f5f5';
+            nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+
+            if (nextPiece) {
+                const color = COLORS[nextPiece.type];
+                const blockSize = 16;
+                const offsetX = (nextCanvas.width - nextPiece.shape[0].length * blockSize) / 2;
+                const offsetY = (nextCanvas.height - nextPiece.shape.length * blockSize) / 2;
+
+                nextCtx.fillStyle = color;
+                for (let y = 0; y < nextPiece.shape.length; y++) {
+                    for (let x = 0; x < nextPiece.shape[y].length; x++) {
+                        if (nextPiece.shape[y][x]) {
+                            nextCtx.fillRect(
+                                offsetX + x * blockSize + 1,
+                                offsetY + y * blockSize + 1,
+                                blockSize - 2,
+                                blockSize - 2
+                            );
+                            nextCtx.strokeStyle = '#999';
+                            nextCtx.lineWidth = 1;
+                            nextCtx.strokeRect(
+                                offsetX + x * blockSize + 1,
+                                offsetY + y * blockSize + 1,
+                                blockSize - 2,
+                                blockSize - 2
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        // UI更新
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').textContent = level;
+            document.getElementById('lines').textContent = lines;
+        }
+
+        // ゲームオーバーメッセージ表示
+        function showGameOverMessage() {
+            document.getElementById('finalScore').textContent = `スコア: ${score}`;
+            document.getElementById('finalLevel').textContent = `レベル: ${level}`;
+            document.getElementById('gameOverMessage').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+        }
+
+        // ゲームオーバーメッセージ非表示
+        function hideGameOverMessage() {
+            document.getElementById('gameOverMessage').classList.remove('show');
+            document.getElementById('overlay').classList.remove('show');
+        }
+
+        // キーボード入力
+        let lastTime = Date.now();
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+
+            switch (e.key) {
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    movePiece(-1);
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    movePiece(1);
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    if (!collision(currentPiece, 0, 1)) {
+                        currentPiece.y++;
+                    }
+                    break;
+                case 'ArrowUp':
+                case 'x':
+                case 'X':
+                    e.preventDefault();
+                    rotatePiece();
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    hardDrop();
+                    break;
+                case 'p':
+                case 'P':
+                    e.preventDefault();
+                    gamePaused = !gamePaused;
+                    break;
+                case 'r':
+                case 'R':
+                    e.preventDefault();
+                    init();
+                    break;
+            }
+        });
+
+        // ボタンイベント
+        document.getElementById('startBtn').addEventListener('click', () => {
+            if (!gameRunning) {
+                init();
+            }
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            init();
+        });
+
+        document.getElementById('gameOverMessage').querySelector('button').addEventListener('click', () => {
+            init();
+        });
+
+        // ゲーム開始
+        init();
+        let lastFrameTime = Date.now();
+        function animationLoop() {
+            const now = Date.now();
+            const deltaTime = now - lastFrameTime;
+            lastFrameTime = now;
+            gameLoop(deltaTime);
+        }
+        requestAnimationFrame(animationLoop);
+    </script>
+</body>
+</html>
